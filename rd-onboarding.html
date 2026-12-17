@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Pruner 社群 AI Agent 系統現況與 RD 協作藍圖</title>
+<style>
+  :root {
+    --bg: #070d19;
+    --bg-elev: #0f172a;
+    --card: #131f36;
+    --card-border: rgba(148, 163, 184, 0.16);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --cyan: #38bdf8;
+    --cyan-soft: rgba(56, 189, 248, 0.14);
+    --emerald: #34d399;
+    --emerald-soft: rgba(52, 211, 153, 0.14);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.14);
+    --rose: #fb7185;
+    --rose-soft: rgba(251, 113, 133, 0.14);
+    --violet: #a78bfa;
+    --violet-soft: rgba(167, 139, 250, 0.14);
+    --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Viewport & 16:9 Stage */
+  .stage-wrap {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(ellipse 80% 60% at 15% 10%, rgba(56, 189, 248, 0.09), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 85% 90%, rgba(167, 139, 250, 0.08), transparent 60%),
+      var(--bg);
+    position: relative;
+  }
+
+  .deck {
+    width: 1280px;
+    height: 720px;
+    position: relative;
+    transform-origin: center center;
+    border-radius: 16px;
+    background: linear-gradient(160deg, #0b1324 0%, #09101f 100%);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 46px 56px 56px 56px;
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(24px);
+    transition: opacity 0.28s ease, transform 0.28s ease;
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+
+  /* Top subtle bar */
+  .slide-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    padding-bottom: 14px;
+  }
+
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 4px;
+    font-family: var(--font-mono);
+  }
+
+  .slide-title {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  .slide-meta {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+  }
+
+  .slide-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Common Components */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card-sm { padding: 14px 16px; }
+
+  .card h3 {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card p, .card li {
+    font-size: 14px;
+    line-height: 1.55;
+    color: #cbd5e1;
+  }
+
+  .card ul {
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .b-cyan { background: var(--cyan-soft); color: var(--cyan); border: 1px solid rgba(56,189,248,0.3); }
+  .b-emerald { background: var(--emerald-soft); color: var(--emerald); border: 1px solid rgba(52,211,153,0.3); }
+  .b-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(251,191,36,0.3); }
+  .b-rose { background: var(--rose-soft); color: var(--rose); border: 1px solid rgba(251,113,133,0.3); }
+  .b-violet { background: var(--violet-soft); color: var(--violet); border: 1px solid rgba(167,139,250,0.3); }
+
+  .mono { font-family: var(--font-mono); }
+  .muted { color: var(--muted); }
+
+  .kpi-num {
+    font-size: 38px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-family: var(--font-mono);
+  }
+
+  .bar-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(148, 163, 184, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+  }
+
+  /* Cover Slide */
+  .cover {
+    justify-content: center;
+    padding: 64px 72px;
+    background:
+      radial-gradient(circle at 82% 24%, rgba(56, 189, 248, 0.18), transparent 42%),
+      radial-gradient(circle at 18% 82%, rgba(167, 139, 250, 0.14), transparent 45%);
+  }
+
+  .cover-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--cyan);
+    font-size: 13px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    width: fit-content;
+    margin-bottom: 24px;
+  }
+
+  .cover h1 {
+    font-size: 52px;
+    font-weight: 900;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    max-width: 960px;
+    margin-bottom: 20px;
+  }
+
+  .cover h1 span {
+    background: linear-gradient(90deg, #38bdf8, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .cover-sub {
+    font-size: 20px;
+    color: #cbd5e1;
+    max-width: 780px;
+    line-height: 1.6;
+    margin-bottom: 42px;
+  }
+
+  .cover-pills {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .cover-pill {
+    background: rgba(19, 31, 54, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 10px;
+    padding: 12px 18px;
+    min-width: 195px;
+  }
+
+  .cover-pill .k { font-size: 11px; color: var(--muted); font-family: var(--font-mono); margin-bottom: 4px; }
+  .cover-pill .v { font-size: 15px; font-weight: 700; color: var(--text); }
+
+  /* Interactive Flowchart Filter */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .filter-btn {
+    background: rgba(30, 41, 59, 0.8);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    color: #cbd5e1;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    transition: all 0.18s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .filter-btn:hover { border-color: var(--cyan); color: #fff; }
+  .filter-btn.active { background: rgba(56, 189, 248, 0.2); border-color: var(--cyan); color: #fff; }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  .flow-node { transition: opacity 0.2s ease, filter 0.2s ease; cursor: default; }
+  .flow-dim { opacity: 0.18; }
+
+  /* Table */
+  table.clean {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  table.clean th {
+    text-align: left;
+    padding: 10px 12px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(15, 23, 42, 0.6);
+  }
+
+  table.clean td {
+    padding: 11px 12px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    color: #e2e8f0;
+    vertical-align: middle;
+  }
+
+  table.clean tr:hover td {
+    background: rgba(56, 189, 248, 0.05);
+  }
+
+  /* Timeline */
+  .timeline {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    position: relative;
+  }
+
+  .tl-card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+  }
+
+  .tl-step {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+  }
+
+  /* Controls & Footer */
+  .deck-footer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 40px;
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(7, 13, 25, 0.72);
+    border-top: 1px solid rgba(148, 163, 184, 0.12);
+    font-size: 12px;
+    color: var(--muted);
+    z-index: 20;
+  }
+
+  .progress-line {
+    position: absolute;
+    left: 0;
+    top: -1px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--cyan), var(--violet));
+    transition: width 0.25s ease;
+  }
+
+  .nav-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-btn {
+    background: rgba(30, 41, 59, 0.8);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    color: #e2e8f0;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+  }
+
+  .nav-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  /* Overview Modal */
+  .overview-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 10, 20, 0.94);
+    z-index: 100;
+    display: none;
+    flex-direction: column;
+    padding: 28px 40px;
+    overflow-y: auto;
+  }
+
+  .overview-overlay.open { display: flex; }
+
+  .overview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .thumb {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    min-height: 112px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .thumb:hover, .thumb.current {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.1);
+    transform: translateY(-2px);
+  }
+
+  .thumb-num { font-family: var(--font-mono); font-size: 12px; color: var(--cyan); font-weight: 700; }
+  .thumb-title { font-size: 15px; font-weight: 700; margin-top: 6px; color: #f8fafc; }
+  .thumb-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .callout {
+    background: rgba(56, 189, 248, 0.08);
+    border-left: 3px solid var(--cyan);
+    border-radius: 0 10px 10px 0;
+    padding: 12px 16px;
+    font-size: 14px;
+    color: #e2e8f0;
+  }
+
+  .callout-rose {
+    background: rgba(251, 113, 133, 0.08);
+    border-left: 3px solid var(--rose);
+  }
+
+  .callout-emerald {
+    background: rgba(52, 211, 153, 0.08);
+    border-left: 3px solid var(--emerald);
+  }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    font-size: 11.5px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(148, 163, 184, 0.12);
+    color: #cbd5e1;
+    font-family: var(--font-mono);
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-wrap">
+  <div class="deck" id="deck">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide cover active" data-title="封面：AI Pruner RD 協作藍圖" data-sub="從自動化產出到擬人化互動">
+      <div class="cover-tag">AI PRUNER · SOCIAL AI AGENT · RD ONBOARDING</div>
+      <h1>AI Pruner 社群 Agent<br><span>現況總覽與 RD 協作藍圖</span></h1>
+      <p class="cover-sub">
+        從「全自動選題、寫文、做圖卡、發文」出發，下一步一起攻克<strong>擬人化寫作、長期記憶、在地語感、海巡互動與演算法驗證</strong>——成果直接上線真實帳號，看得到真實流量與讀者反應。
+      </p>
+      <div class="cover-pills">
+        <div class="cover-pill">
+          <div class="k">PART 01 · 現況</div>
+          <div class="v">每日運作、現有系統與缺口</div>
+        </div>
+        <div class="cover-pill">
+          <div class="k">PART 02 · 未來</div>
+          <div class="v">6 大研發方向與優先級認領</div>
+        </div>
+        <div class="cover-pill">
+          <div class="k">PART 03 · 協作</div>
+          <div class="v">前兩週體驗、週會與工程紅線</div>
+        </div>
+        <div class="cover-pill">
+          <div class="k">PLATFORMS</div>
+          <div class="v">Threads · X · 知乎 · Medium</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: SNAPSHOT & METRICS -->
+    <section class="slide" data-title="專案全景與最新數據" data-sub="流量已達標，粉絲轉化是核心瓶頸">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">PART 01 · CURRENT STATE</div>
+          <div class="slide-title">專案全景與最新真實數據（2026-12）</div>
+        </div>
+        <div class="slide-meta">AI Pruner 四平台｜2026-12-15 快照</div>
+      </div>
+      <div class="slide-body" style="gap: 16px;">
+        <div class="grid-4">
+          <div class="card card-sm">
+            <div class="muted" style="font-size:12px;">近 30 天總流量</div>
+            <div class="kpi-num" style="color:var(--emerald); margin-top:4px;">73,500</div>
+            <div style="font-size:12.5px; color:#cbd5e1; margin-top:4px;">1/31 目標 50,000 <span class="badge b-emerald">已超標 147%</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%; background:var(--emerald);"></div></div>
+          </div>
+          <div class="card card-sm">
+            <div class="muted" style="font-size:12px;">四平台總粉絲數</div>
+            <div class="kpi-num" style="color:var(--rose); margin-top:4px;">147</div>
+            <div style="font-size:12.5px; color:#cbd5e1; margin-top:4px;">1/31 目標 650 <span class="badge b-rose">僅達 22.6%</span></div>
+            <div class="bar-track"><div class="bar-fill" style="width:22.6%; background:var(--rose);"></div></div>
+          </div>
+          <div class="card card-sm">
+            <div class="muted" style="font-size:12px;">下階段中期目標（4/30）</div>
+            <div class="kpi-num" style="color:var(--cyan); margin-top:4px;">1,200</div>
+            <div style="font-size:12.5px; color:#cbd5e1; margin-top:4px;">粉絲 1,200｜月流量 100,000</div>
+            <div class="bar-track"><div class="bar-fill" style="width:73.5%; background:var(--cyan);"></div></div>
+          </div>
+          <div class="card card-sm">
+            <div class="muted" style="font-size:12px;">KOL 聯動實測（路跑社社長）</div>
+            <div class="kpi-num" style="color:var(--amber); margin-top:4px;">7.5x</div>
+            <div style="font-size:12.5px; color:#cbd5e1; margin-top:4px;">MFlashKV 文 536 → 4,025 瀏覽</div>
+            <div class="bar-track"><div class="bar-fill" style="width:85%; background:var(--amber);"></div></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="flex:1;">
+          <div class="card">
+            <h3>各平台數據分布（流量主力在 Threads）</h3>
+            <div style="display:flex; flex-direction:column; gap:12px; margin-top:6px;">
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:13.5px;">
+                  <span><strong>Threads</strong>（繁中｜主力曝光）</span>
+                  <span class="mono"><strong>64,126</strong> 流量 · <strong>85</strong> 粉</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:87.2%; background:var(--cyan);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:13.5px;">
+                  <span><strong>知乎</strong>（簡中｜深度問答／文章）</span>
+                  <span class="mono"><strong>6,397</strong> 流量 · <strong>37</strong> 粉</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:18%; background:var(--violet);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:13.5px;">
+                  <span><strong>X (Twitter)</strong>（英文｜每日 2 則）</span>
+                  <span class="mono"><strong>~2,700</strong> 流量 · <strong>9</strong> 粉</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:9%; background:var(--emerald);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:13.5px;">
+                  <span><strong>Medium</strong>（英文｜長文沉澱）</span>
+                  <span class="mono"><strong>~290</strong> 流量 · <strong>16</strong> 粉</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:4%; background:var(--amber);"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="justify-content:space-between;">
+            <div>
+              <h3>目前人力與協作生態</h3>
+              <ul>
+                <li><strong>我（Owner）</strong>：系統架構維護、每日審稿把關、KOL 聯動企劃（與路跑社社長每 1–2 週合作 SSD / KV Cache 主題）、數據與策略調整。</li>
+                <li><strong>實習生（進行中）</strong>：協助日常校稿、修正 AI 腔與語氣。</li>
+                <li><strong>未來工讀生（招募規劃中）</strong>：預計每週 20 小時，專職<strong>中英文去 AI 腔</strong>與<strong>每日四平台海巡＋結構化紀錄</strong>（為 RD 提供訓練資料）。</li>
+                <li><strong>兩位 RD（你們！）</strong>：把人工經驗系統化、模型化，打造更像真人的 Agent 能力。</li>
+              </ul>
+            </div>
+            <div class="callout callout-rose" style="margin-top:10px; font-size:13px;">
+              <strong>核心診斷：</strong>曝光引擎已經跑起來（月流量 7.35 萬），但「看過願意追蹤」的轉化率低——因為文章還帶 AI 味、缺少人味互動與記憶延續。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: INTERACTIVE FLOWCHART -->
+    <section class="slide" data-title="每日運作與系統流程圖" data-sub="全自動產出 × 人工把關 × 半自動數據閉環">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">PART 01 · DAILY PIPELINE</div>
+          <div class="slide-title">現在每天在做什麼？完整運作流程圖</div>
+        </div>
+        <div class="slide-meta">點擊下方標籤可高亮對應環節</div>
+      </div>
+      <div class="slide-body">
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="filterFlow('all', this)">全部顯示</button>
+          <button class="filter-btn" onclick="filterFlow('auto', this)"><span class="dot" style="background:var(--emerald)"></span> 全自動（已上線）</button>
+          <button class="filter-btn" onclick="filterFlow('human', this)"><span class="dot" style="background:var(--amber)"></span> 人工環節（目前瓶頸）</button>
+          <button class="filter-btn" onclick="filterFlow('semi', this)"><span class="dot" style="background:var(--cyan)"></span> 半自動數據／監控</button>
+          <button class="filter-btn" onclick="filterFlow('growth', this)"><span class="dot" style="background:var(--violet)"></span> 外部成長與人力規劃</button>
+        </div>
+
+        <div style="flex:1; background:rgba(15,23,42,0.55); border:1px solid var(--card-border); border-radius:12px; padding:12px; display:flex; align-items:center; justify-content:center;">
+          <svg id="flowSvg" viewBox="0 0 1140 440" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+              </marker>
+              <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+              </marker>
+              <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+              </marker>
+              <marker id="arr-violet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/>
+              </marker>
+            </defs>
+
+            <!-- Swimlane Backgrounds -->
+            <rect x="10" y="10" width="1120" height="128" rx="10" fill="rgba(52,211,153,0.05)" stroke="rgba(52,211,153,0.2)" stroke-dasharray="4 4"/>
+            <text x="24" y="32" fill="#34d399" font-size="12" font-weight="700" font-family="monospace">LANE 1 · 全自動內容產出與發布管線（每日 Cron）</text>
+
+            <rect x="10" y="152" width="1120" height="126" rx="10" fill="rgba(251,191,36,0.05)" stroke="rgba(251,191,36,0.22)" stroke-dasharray="4 4"/>
+            <text x="24" y="174" fill="#fbbf24" font-size="12" font-weight="700" font-family="monospace">LANE 2 · 人工把關、互動與外部聯動（主要耗時點 → 未來 RD + 工讀生重點突破）</text>
+
+            <rect x="10" y="292" width="1120" height="136" rx="10" fill="rgba(56,189,248,0.05)" stroke="rgba(56,189,248,0.2)" stroke-dasharray="4 4"/>
+            <text x="24" y="314" fill="#38bdf8" font-size="12" font-weight="700" font-family="monospace">LANE 3 · 數據回收、KPI 成效驗證與演算法監控閉環</text>
+
+            <!-- LANE 1 NODES (AUTO) -->
+            <g class="flow-node" data-cat="auto">
+              <rect x="28" y="46" width="215" height="78" rx="9" fill="#112233" stroke="#34d399" stroke-width="1.6"/>
+              <text x="42" y="68" fill="#34d399" font-size="11" font-weight="700" font-family="monospace">06:30 · AUTO SELECT</text>
+              <text x="42" y="88" fill="#f8fafc" font-size="14" font-weight="700">1. 自動選題引擎</text>
+              <text x="42" y="108" fill="#94a3b8" font-size="11.5">AInsightTracker / kn-athena</text>
+            </g>
+
+            <g class="flow-node" data-cat="auto">
+              <rect x="286" y="46" width="255" height="78" rx="9" fill="#112233" stroke="#34d399" stroke-width="1.6"/>
+              <text x="300" y="68" fill="#34d399" font-size="11" font-weight="700" font-family="monospace">09:00 · AUTO WRITE</text>
+              <text x="300" y="88" fill="#f8fafc" font-size="14" font-weight="700">2. 自動產稿＋讀者評審</text>
+              <text x="300" y="108" fill="#94a3b8" font-size="11.5">autodraft + 演算法規則 + 舊文延續</text>
+            </g>
+
+            <g class="flow-node" data-cat="auto">
+              <rect x="584" y="46" width="225" height="78" rx="9" fill="#112233" stroke="#34d399" stroke-width="1.6"/>
+              <text x="598" y="68" fill="#34d399" font-size="11" font-weight="700" font-family="monospace">AUTO VISUAL</text>
+              <text x="598" y="88" fill="#f8fafc" font-size="14" font-weight="700">3. 自動製作圖卡</text>
+              <text x="598" y="108" fill="#94a3b8" font-size="11.5">配合各平台版面與重點摘要</text>
+            </g>
+
+            <g class="flow-node" data-cat="auto">
+              <rect x="852" y="46" width="258" height="78" rx="9" fill="#112233" stroke="#34d399" stroke-width="1.6"/>
+              <text x="866" y="68" fill="#34d399" font-size="11" font-weight="700" font-family="monospace">AUTO PUBLISH</text>
+              <text x="866" y="88" fill="#f8fafc" font-size="14" font-weight="700">4. 四平台自動發文</text>
+              <text x="866" y="108" fill="#94a3b8" font-size="11.5">Threads · X · 知乎 · Medium 排程</text>
+            </g>
+
+            <!-- LANE 1 ARROWS -->
+            <g class="flow-node" data-cat="auto">
+              <line x1="243" y1="85" x2="282" y2="85" stroke="#34d399" stroke-width="2" marker-end="url(#arr-emerald)"/>
+              <line x1="541" y1="85" x2="580" y2="85" stroke="#34d399" stroke-width="2" marker-end="url(#arr-emerald)"/>
+              <line x1="809" y1="85" x2="848" y2="85" stroke="#34d399" stroke-width="2" marker-end="url(#arr-emerald)"/>
+            </g>
+
+            <!-- LANE 2 NODES (HUMAN & GROWTH) -->
+            <g class="flow-node" data-cat="human">
+              <rect x="286" y="188" width="255" height="76" rx="9" fill="#231c10" stroke="#fbbf24" stroke-width="1.6"/>
+              <text x="300" y="209" fill="#fbbf24" font-size="11" font-weight="700" font-family="monospace">HUMAN IN LOOP · 實習生 / 我</text>
+              <text x="300" y="229" fill="#f8fafc" font-size="14" font-weight="700">審稿校對與去 AI 腔</text>
+              <text x="300" y="249" fill="#cbd5e1" font-size="11.5">在 ops_web 看板改字、核對連結與規範</text>
+            </g>
+
+            <g class="flow-node" data-cat="human">
+              <rect x="584" y="188" width="265" height="76" rx="9" fill="#231c10" stroke="#fbbf24" stroke-width="1.6"/>
+              <text x="598" y="209" fill="#fbbf24" font-size="11" font-weight="700" font-family="monospace">MANUAL · 每日耗時瓶頸</text>
+              <text x="598" y="229" fill="#f8fafc" font-size="14" font-weight="700">四平台海巡與留言互動</text>
+              <text x="598" y="249" fill="#cbd5e1" font-size="11.5">找相關熱文、留言破冰（未來工讀生接手）</text>
+            </g>
+
+            <g class="flow-node" data-cat="growth">
+              <rect x="886" y="188" width="224" height="76" rx="9" fill="#1e1730" stroke="#a78bfa" stroke-width="1.6"/>
+              <text x="900" y="209" fill="#a78bfa" font-size="11" font-weight="700" font-family="monospace">COLLAB · 每 1-2 週</text>
+              <text x="900" y="229" fill="#f8fafc" font-size="14" font-weight="700">KOL 聯動企劃</text>
+              <text x="900" y="249" fill="#cbd5e1" font-size="11.5">路跑社社長合作 SSD / KV Cache</text>
+            </g>
+
+            <!-- Connectors between Lane 1 and Lane 2 -->
+            <g class="flow-node" data-cat="human">
+              <path d="M 413 124 L 413 184" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr-amber)"/>
+              <path d="M 541 218 L 690 218 L 690 128" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="4 3" fill="none" opacity="0.5"/>
+            </g>
+
+            <!-- LANE 3 NODES (SEMI-AUTO) -->
+            <g class="flow-node" data-cat="semi">
+              <rect x="852" y="330" width="258" height="82" rx="9" fill="#0f2234" stroke="#38bdf8" stroke-width="1.6"/>
+              <text x="866" y="352" fill="#38bdf8" font-size="11" font-weight="700" font-family="monospace">00:00 CRON + MANUAL</text>
+              <text x="866" y="372" fill="#f8fafc" font-size="14" font-weight="700">5. 數據回收（fetch_all）</text>
+              <text x="866" y="392" fill="#94a3b8" font-size="11.5">Threads API 自動｜X / 知乎 / Medium 補數</text>
+            </g>
+
+            <g class="flow-node" data-cat="semi">
+              <rect x="446" y="330" width="356" height="82" rx="9" fill="#0f2234" stroke="#38bdf8" stroke-width="1.6"/>
+              <text x="460" y="352" fill="#38bdf8" font-size="11" font-weight="700" font-family="monospace">EXPERIMENTS.DB · KPI.PY</text>
+              <text x="460" y="372" fill="#f8fafc" font-size="14" font-weight="700">6. 資料庫與成效驗證看板</text>
+              <text x="460" y="392" fill="#94a3b8" font-size="11.5">t+72h 追蹤、前後比較、KPI 檢查點（ops_web）</text>
+            </g>
+
+            <g class="flow-node" data-cat="semi">
+              <rect x="28" y="330" width="368" height="82" rx="9" fill="#0f2234" stroke="#38bdf8" stroke-width="1.6"/>
+              <text x="42" y="352" fill="#38bdf8" font-size="11" font-weight="700" font-family="monospace">BI-MONTHLY · REVIEW_CYCLE.PY</text>
+              <text x="42" y="372" fill="#f8fafc" font-size="14" font-weight="700">7. 演算法監控與規則回饋</text>
+              <text x="42" y="392" fill="#94a3b8" font-size="11.5">追蹤論文／專利／X param.rs → 更新選題與寫作清單</text>
+            </g>
+
+            <!-- LANE 3 ARROWS (Feedback Loop) -->
+            <g class="flow-node" data-cat="semi">
+              <line x1="980" y1="124" x2="980" y2="326" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-cyan)"/>
+              <line x1="852" y1="371" x2="806" y2="371" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-cyan)"/>
+              <line x1="446" y1="371" x2="400" y2="371" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-cyan)"/>
+              <path d="M 135 330 L 135 128" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="5 3" fill="none" marker-end="url(#arr-cyan)"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: EXISTING SYSTEMS INVENTORY -->
+    <section class="slide" data-title="現有系統模組盤點" data-sub="已經跑起來的 5 大基礎建設，RD 可直接在其上疊加">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">PART 01 · SYSTEM INVENTORY</div>
+          <div class="slide-title">現有哪些系統？5 大已上線模組盤點</div>
+        </div>
+        <div class="slide-meta">不必重造輪子，直接對接現有管線</div>
+      </div>
+      <div class="slide-body" style="gap: 16px;">
+        <div class="grid-3" style="flex:1;">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="badge b-emerald">已上線 · 每日 06:30</span>
+              <span class="mono muted" style="font-size:12px;">01</span>
+            </div>
+            <h3>選題與規則引擎</h3>
+            <ul>
+              <li>從 AInsightTracker / kn-athena 抓取每日 AI 與科技熱題。</li>
+              <li>依《選題與寫作規則》打分排序，篩出各平台適合題目。</li>
+              <li>產出「實測候選（trial）」骨架供深度實作題材使用。</li>
+            </ul>
+            <div class="tag-row"><span class="chip">autodraft.py</span><span class="chip">writing_rules.py</span></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="badge b-emerald">已上線 · 每日 09:00</span>
+              <span class="mono muted" style="font-size:12px;">02</span>
+            </div>
+            <h3>自動產稿與讀者評審</h3>
+            <ul>
+              <li>依四平台人設（Persona）與演算法清單自動寫稿。</li>
+              <li>內建 LLM 讀者評審：四項平均 ≤ 4 分會附評語自動重寫。</li>
+              <li>簡易舊文延續（字元二元組找 1–2 篇相關舊文帶過）。</li>
+            </ul>
+            <div class="tag-row"><span class="chip">Cursor CLI</span><span class="chip">personas/</span><span class="chip">iterate.py</span></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="badge b-emerald">已上線 · 全自動</span>
+              <span class="mono muted" style="font-size:12px;">03</span>
+            </div>
+            <h3>圖卡生成與自動發文</h3>
+            <ul>
+              <li>自動將文章重點轉為配圖／圖卡，提升滑動停留率。</li>
+              <li>四平台排程自動發文，並套用各平台規範（連結位置、hashtag ≤ 2、零誘餌句）。</li>
+              <li>稿包按週存放於統一目錄，方便追蹤版本。</li>
+            </ul>
+            <div class="tag-row"><span class="chip">10_自動產稿/</span><span class="chip">plan.json</span></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span class="badge b-cyan">內網 Web · 唯一寫入端</span>
+              <span class="mono muted" style="font-size:12px;">04</span>
+            </div>
+            <h3>內網作業看板與審稿系統（ops_web）</h3>
+            <p>提供每日必做清單、稿件審核與改字介面（存檔即時重跑規範檢查）、貼文登錄與驗證總表。實習生與我都透過這裡校稿，未來工讀生也會在這裡留下修稿對照紀錄。</p>
+          </div>
+
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span class="badge b-cyan">數據與知識庫 · 自動排程</span>
+              <span class="mono muted" style="font-size:12px;">05</span>
+            </div>
+            <h3>成效資料庫、演算法清單站與雙月監控</h3>
+            <p>SQLite（<span class="mono">experiments.db</span>）記錄貼文、t+72h 數據與帳號成長；<span class="mono">fetch_all.py</span> 每日抓 Threads API；<span class="mono">review_cycle.py</span> 每兩月追蹤論文／專利／X <span class="mono">param.rs</span> 變動；另有獨立靜態演算法清單網站。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: WHAT IS MISSING (GAPS) -->
+    <section class="slide" data-title="現在還缺什麼？6 大系統缺口" data-sub="每個缺口都對應下階段的 RD 研發方向">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">PART 01 → PART 02 · GAPS</div>
+          <div class="slide-title">現在還缺什麼？6 大瓶頸對照研發方向</div>
+        </div>
+        <div class="slide-meta">為什麼月流量 7.35 萬，粉絲卻只有 147？</div>
+      </div>
+      <div class="slide-body" style="gap: 14px;">
+        <div class="grid-3" style="flex:1;">
+          <div class="card card-sm" style="border-top: 3px solid var(--rose);">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span class="badge b-rose">缺口 01 · 品質瓶頸</span>
+              <span class="mono" style="font-size:12px; color:var(--rose);">→ #1 擬人化寫作</span>
+            </div>
+            <h3>AI 腔明顯，靠人工硬修</h3>
+            <p>Prompt 調優已到邊際效應：仍常出現固定三點結構、講大道理、英文 delve 等 AI 慣用語，每天高度依賴實習生與人工改稿，且修完沒有自動回饋成模型能力。</p>
+          </div>
+
+          <div class="card card-sm" style="border-top: 3px solid var(--rose);">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span class="badge b-rose">缺口 02 · 成長瓶頸</span>
+              <span class="mono" style="font-size:12px; color:var(--rose);">→ #4 海巡 Agent</span>
+            </div>
+            <h3>海巡互動全人工，無法規模化</h3>
+            <p>新帳號靠「主動去同領域熱文留言」最能拉高追蹤轉化，但目前全靠人工找文、讀上下文、想留言，極度耗時，缺 AI 輔助排序與起草。</p>
+          </div>
+
+          <div class="card card-sm" style="border-top: 3px solid var(--amber);">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span class="badge b-amber">缺口 03 · 深度瓶頸</span>
+              <span class="mono" style="font-size:12px; color:var(--amber);">→ #2 記憶機制</span>
+            </div>
+            <h3>Agent 沒有長期記憶與人設一致性</h3>
+            <p>現在只用簡單的字元二元組找 1–2 篇舊文，Agent 不記得「自己過去持什麼立場、反覆關注哪個技術脈絡、跟哪些作者互動過」，少了真人的連貫感。</p>
+          </div>
+
+          <div class="card card-sm" style="border-top: 3px solid var(--amber);">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span class="badge b-amber">缺口 04 · 語境瓶頸</span>
+              <span class="mono" style="font-size:12px; color:var(--amber);">→ #3 在地用語和梗</span>
+            </div>
+            <h3>跨台／陸／美三語境缺即時梗庫</h3>
+            <p>Threads（台）、知乎（陸）、X（美）的網路語感與時事梗完全不同；LLM 訓練資料落後，寫出來的東西「正確但不接地氣」。</p>
+          </div>
+
+          <div class="card card-sm" style="border-top: 3px solid var(--cyan);">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span class="badge b-cyan">缺口 05 · 數據瓶頸</span>
+              <span class="mono" style="font-size:12px; color:var(--cyan);">→ #5 平台演算法</span>
+            </div>
+            <h3>演算法常變動、後台數據難收齊</h3>
+            <p>像 X 10/07 <span class="mono">param.rs</span> 權重與冷啟動參數就大改；四平台單篇數據擷取仍有斷點，需要持續研究與真實貼文對照實驗驗證。</p>
+          </div>
+
+          <div class="card card-sm" style="border-top: 3px solid var(--violet);">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span class="badge b-violet">缺口 06 · 媒介瓶頸</span>
+              <span class="mono" style="font-size:12px; color:var(--violet);">→ #6 新技術應用</span>
+            </div>
+            <h3>目前僅圖文，缺影音／語音入口</h3>
+            <p>短影音、自動解說片、口語化語音在社群觸及與信任感上優勢明顯，目前尚未導入影音生成或自動剪輯管線。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: ROADMAP & FLYWHEEL -->
+    <section class="slide" data-title="6 大研發方向與資料飛輪" data-sub="優先級分層（P0 / P1 / P2）與人機依賴關係">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">PART 02 · ROADMAP &amp; DEPENDENCIES</div>
+          <div class="slide-title">未來 6 大研發方向：優先級與資料飛輪</div>
+        </div>
+        <div class="slide-meta">人機協作閉環：實習生／工讀生產生標註 → RD 系統放大成效</div>
+      </div>
+      <div class="slide-body" style="gap: 14px;">
+        <div style="flex:1; background:rgba(15,23,42,0.55); border:1px solid var(--card-border); border-radius:12px; padding:12px; display:flex; align-items:center; justify-content:center;">
+          <svg viewBox="0 0 1140 365" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="a-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#fb7185"/></marker>
+              <marker id="a-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#fbbf24"/></marker>
+              <marker id="a-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#38bdf8"/></marker>
+            </defs>
+
+            <!-- Human Data Sources (Left) -->
+            <rect x="18" y="24" width="225" height="118" rx="10" fill="rgba(251,191,36,0.08)" stroke="#fbbf24" stroke-dasharray="4 3"/>
+            <text x="34" y="48" fill="#fbbf24" font-size="11" font-weight="700" font-family="monospace">HUMAN DATA · 人工資料流</text>
+            <text x="34" y="72" fill="#f8fafc" font-size="14" font-weight="700">實習生／未來工讀生</text>
+            <text x="34" y="95" fill="#cbd5e1" font-size="12">• 修稿前後 Diff（去 AI 腔）</text>
+            <text x="34" y="116" fill="#cbd5e1" font-size="12">• 海巡留言與對方回應紀錄</text>
+
+            <!-- P0 Core (Center Top) -->
+            <rect x="295" y="16" width="535" height="136" rx="12" fill="rgba(251,113,133,0.06)" stroke="rgba(251,113,133,0.35)"/>
+            <text x="312" y="38" fill="#fb7185" font-size="11.5" font-weight="800" font-family="monospace">P0 · 最急／最直接拉高粉絲轉化與降人工</text>
+
+            <rect x="312" y="50" width="242" height="86" rx="9" fill="#23121d" stroke="#fb7185" stroke-width="1.8"/>
+            <text x="326" y="73" fill="#fb7185" font-size="12" font-weight="800" font-family="monospace">#1 擬人化寫作</text>
+            <text x="326" y="94" fill="#f8fafc" font-size="13" font-weight="700">LoRA / DPO · AI 味評分器</text>
+            <text x="326" y="114" fill="#94a3b8" font-size="11.5">吃修稿前後對照，讓草稿像真人</text>
+
+            <rect x="572" y="50" width="242" height="86" rx="9" fill="#23121d" stroke="#fb7185" stroke-width="1.8"/>
+            <text x="586" y="73" fill="#fb7185" font-size="12" font-weight="800" font-family="monospace">#4 海巡 Agent</text>
+            <text x="586" y="94" fill="#f8fafc" font-size="13" font-weight="700">多 Agent 找文＋起草＋審稿</text>
+            <text x="586" y="114" fill="#94a3b8" font-size="11.5">人確認送出，吃海巡紀錄持續優化</text>
+
+            <!-- P1 Foundation (Center Bottom) -->
+            <rect x="295" y="176" width="535" height="168" rx="12" fill="rgba(56,189,248,0.06)" stroke="rgba(56,189,248,0.35)"/>
+            <text x="312" y="198" fill="#38bdf8" font-size="11.5" font-weight="800" font-family="monospace">P1 · 共用底層能力與數據護城河（可獨立開工，向上賦能 P0）</text>
+
+            <rect x="312" y="210" width="164" height="118" rx="9" fill="#102033" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="324" y="232" fill="#38bdf8" font-size="12" font-weight="800" font-family="monospace">#2 記憶機制</text>
+            <text x="324" y="253" fill="#f8fafc" font-size="12.5" font-weight="700">Vector DB + RAG</text>
+            <text x="324" y="274" fill="#94a3b8" font-size="11">記得舊文、觀點、</text>
+            <text x="324" y="290" fill="#94a3b8" font-size="11">互動對象與遺忘規則</text>
+
+            <rect x="488" y="210" width="164" height="118" rx="9" fill="#102033" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="500" y="232" fill="#38bdf8" font-size="12" font-weight="800" font-family="monospace">#3 在地用語和梗</text>
+            <text x="500" y="253" fill="#f8fafc" font-size="12.5" font-weight="700">台／陸／美梗庫</text>
+            <text x="500" y="274" fill="#94a3b8" font-size="11">每日自動爬熱文整理</text>
+            <text x="500" y="290" fill="#94a3b8" font-size="11">語境與熱度淘汰</text>
+
+            <rect x="664" y="210" width="150" height="118" rx="9" fill="#102033" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="676" y="232" fill="#38bdf8" font-size="12" font-weight="800" font-family="monospace">#5 平台演算法</text>
+            <text x="676" y="253" fill="#f8fafc" font-size="12.5" font-weight="700">開源＋實測驗證</text>
+            <text x="676" y="274" fill="#94a3b8" font-size="11">論文／專利／程式碼</text>
+            <text x="676" y="290" fill="#94a3b8" font-size="11">＋貼文對照實驗</text>
+
+            <!-- P2 Exploratory (Right) -->
+            <rect x="870" y="16" width="250" height="156" rx="12" fill="rgba(167,139,250,0.07)" stroke="rgba(167,139,250,0.4)"/>
+            <text x="886" y="38" fill="#a78bfa" font-size="11.5" font-weight="800" font-family="monospace">P2 · 探索性擴展（高度獨立）</text>
+            <rect x="886" y="52" width="218" height="104" rx="9" fill="#1d1633" stroke="#a78bfa" stroke-width="1.5"/>
+            <text x="900" y="75" fill="#a78bfa" font-size="12" font-weight="800" font-family="monospace">#6 新技術應用</text>
+            <text x="900" y="96" fill="#f8fafc" font-size="13" font-weight="700">影片生成 · 長剪短 · TTS</text>
+            <text x="900" y="118" fill="#94a3b8" font-size="11.5">自動解說片、口語化語音、</text>
+            <text x="900" y="135" fill="#94a3b8" font-size="11.5">字幕與畫面自動挑精華</text>
+
+            <!-- Live Production Feedback (Right Bottom) -->
+            <rect x="870" y="196" width="250" height="148" rx="12" fill="rgba(52,211,153,0.07)" stroke="#34d399"/>
+            <text x="886" y="220" fill="#34d399" font-size="11.5" font-weight="800" font-family="monospace">LIVE IMPACT · 真實帳號驗證</text>
+            <text x="886" y="246" fill="#f8fafc" font-size="14" font-weight="700">直接上線 AI Pruner</text>
+            <text x="886" y="272" fill="#cbd5e1" font-size="12">• 寫完直接跑真實流量</text>
+            <text x="886" y="294" fill="#cbd5e1" font-size="12">• 觀察真實留言與追蹤轉化</text>
+            <text x="886" y="316" fill="#cbd5e1" font-size="12">• 數據寫回 DB 形成正循環</text>
+
+            <!-- Arrows -->
+            <path d="M 243 78 L 308 78" stroke="#fbbf24" stroke-width="2" marker-end="url(#a-amber)"/>
+            <path d="M 243 112 L 270 112 L 270 144 L 690 144 L 690 138" stroke="#fbbf24" stroke-width="1.6" stroke-dasharray="4 3" fill="none" marker-end="url(#a-amber)"/>
+            <path d="M 394 210 L 394 140" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#a-cyan)"/>
+            <path d="M 570 210 L 570 140" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#a-cyan)"/>
+            <path d="M 830 92 L 866 240" stroke="#fb7185" stroke-width="1.8" stroke-dasharray="4 3" fill="none" marker-end="url(#a-rose)"/>
+            <path d="M 814 268 L 866 268" stroke="#38bdf8" stroke-width="1.8" marker-end="url(#a-cyan)"/>
+          </svg>
+        </div>
+
+        <div class="callout" style="font-size:13.5px;">
+          <strong>分配原則：</strong>6 個項目採<strong>「菜單式認領」</strong>——前兩週體驗完現有系統後，兩位 RD 各自挑 <strong>1–2 項</strong>最有興趣且互補的方向切入（不需全部都做，優先推薦從 P0 或 P1 中各自認領一條主線）。
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: P0 DEEP DIVE -->
+    <section class="slide" data-title="P0 核心項目：擬人化寫作 & 海巡 Agent" data-sub="最直接解決「AI 味重」與「粉絲轉化低」的兩大主戰場">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">PART 02 · P0 DEEP DIVE</div>
+          <div class="slide-title">P0 核心項目詳解（最優先突破）</div>
+        </div>
+        <div class="slide-meta">高影響力｜與實習生／未來工讀生資料流直接銜接</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2" style="flex:1; gap:22px;">
+          <div class="card" style="border-top: 3px solid var(--rose); justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="badge b-rose">P0 · 方向 #1</span>
+                <span class="mono muted" style="font-size:12px;">NLP / Fine-tuning / Eval</span>
+              </div>
+              <h3 style="font-size:21px; margin-bottom:12px;">1. 擬人化寫作（去 AI 腔）</h3>
+              <p style="margin-bottom:14px;"><strong>目標：</strong>系統化找出 AI 味的來源，用真人修過的稿件訓練口語化模型，大幅降低每日人工改稿時間並提升讀者停留。</p>
+              <ul>
+                <li><strong>資料收集</strong>：從 <span class="mono">ops_web</span> 收集實習生／未來工讀生「修稿前 vs 修稿後」對照資料（Pairwise Diff）。</li>
+                <li><strong>模型微調</strong>：以對照資料進行 <strong>LoRA / DPO</strong> 微調，讓模型學會特定平台的口語節奏。</li>
+                <li><strong>評分與反饋</strong>：建立可量化的 <strong>AI 味評分工具（Classifier / LLM-as-a-Judge）</strong>，取代人工盲測，接入 <span class="mono">autodraft.py</span> 重寫迴圈。</li>
+                <li><strong>Prompt &amp; Few-shot</strong>：動態挑選高分真人範例作為 Few-shot。</li>
+              </ul>
+            </div>
+            <div class="callout callout-emerald" style="margin-top:14px; font-size:13px;">
+              <strong>預期產出：</strong>AI 味評分器 + 迭代版產稿管線（微調模型或動態 Few-shot），目標讓人工改字量減半。
+            </div>
+          </div>
+
+          <div class="card" style="border-top: 3px solid var(--rose); justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="badge b-rose">P0 · 方向 #4</span>
+                <span class="mono muted" style="font-size:12px;">Multi-Agent / Ranking / HITL</span>
+              </div>
+              <h3 style="font-size:21px; margin-bottom:12px;">4. 海巡 Agent（Human-in-the-Loop）</h3>
+              <p style="margin-bottom:14px;"><strong>目標：</strong>自動從各平台找出值得互動的貼文，看懂上下文並起草像真人的留言，由人確認後送出——最直接把曝光轉成粉絲。</p>
+              <ul>
+                <li><strong>貼文排序引擎</strong>：依<strong>主題相關度（AI / SSD / KV Cache / 科技）</strong>與<strong>互動速度（早期爆文偵測）</strong>排序值得留言的貼文。</li>
+                <li><strong>多 Agent 分工管線</strong>：拆分為 <strong>找文 → 脈絡理解 → 起草留言 → 風格審稿</strong> 四個節點。</li>
+                <li><strong>人機審核介面</strong>：串進審核清單，由人一鍵微調／確認後送出（避免失控留言）。</li>
+                <li><strong>資料飛輪</strong>：回收海巡紀錄（哪種留言對方有回、有導流）持續優化排序與起草策略。</li>
+              </ul>
+            </div>
+            <div class="callout callout-emerald" style="margin-top:14px; font-size:13px;">
+              <strong>預期產出：</strong>每日自動推送高潛力貼文＋草稿留言的半自動海巡系統，先從 Threads / X 落地。
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: P1 DEEP DIVE -->
+    <section class="slide" data-title="P1 基礎能力：記憶、在地梗、演算法" data-sub="打造帳號長期護城河與共用知識底層">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">PART 02 · P1 DEEP DIVE</div>
+          <div class="slide-title">P1 基礎能力詳解（共用底層與護城河）</div>
+        </div>
+        <div class="slide-meta">高度模組化｜可獨立開發後接入主產稿與海巡管線</div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3" style="flex:1; gap:18px;">
+          <div class="card" style="border-top: 3px solid var(--cyan); justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <span class="badge b-cyan">P1 · 方向 #2</span>
+                <span class="mono muted" style="font-size:11.5px;">RAG / Memory</span>
+              </div>
+              <h3 style="font-size:19px;">2. 記憶機制</h3>
+              <p style="margin-bottom:10px;">讓 Agent 記得<strong>寫過的文章、自己的核心觀點、和誰互動過</strong>，取代目前的字元相似度比對。</p>
+              <ul>
+                <li><strong>向量資料庫 + RAG</strong>：索引全部歷史文章與觀點摘要，寫文／海巡時精準檢索。</li>
+                <li><strong>長期記憶整理</strong>：將互動紀錄壓縮成「人物誌／主題立場」結構化記憶。</li>
+                <li><strong>更新與遺忘規則</strong>：依時間衰減與熱度淘汰過時記憶，避免脈絡汙染。</li>
+              </ul>
+            </div>
+            <div class="tag-row"><span class="chip">賦能 #1 寫作</span><span class="chip">賦能 #4 海巡</span></div>
+          </div>
+
+          <div class="card" style="border-top: 3px solid var(--cyan); justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <span class="badge b-cyan">P1 · 方向 #3</span>
+                <span class="mono muted" style="font-size:11.5px;">Pipeline / Culture</span>
+              </div>
+              <h3 style="font-size:19px;">3. 在地用語和梗</h3>
+              <p style="margin-bottom:10px;">建立<strong>台灣、大陸、美國</strong>三地專屬用語與梗資料庫，讓各平台文字接地氣。</p>
+              <ul>
+                <li><strong>每日自動採集</strong>：從 Threads / PTT / 知乎 / X / Reddit 收集熱門討論與高互動貼文。</li>
+                <li><strong>LLM 語境整理</strong>：自動抽取詞彙含義、適用情境、反例（避免亂用翻車）。</li>
+                <li><strong>熱度生命週期</strong>：追蹤討論度並自動淘汰過時老梗，保持語感新鮮。</li>
+              </ul>
+            </div>
+            <div class="tag-row"><span class="chip">獨立爬蟲管線</span><span class="chip">API 供寫稿讀取</span></div>
+          </div>
+
+          <div class="card" style="border-top: 3px solid var(--cyan); justify-content:space-between;">
+            <div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <span class="badge b-cyan">P1 · 方向 #5</span>
+                <span class="mono muted" style="font-size:11.5px;">Data / Experiment</span>
+              </div>
+              <h3 style="font-size:19px;">5. 平台演算法研究</h3>
+              <p style="margin-bottom:10px;">追蹤各平台推薦機制變化，並用<strong>真實貼文做對照實驗</strong>驗證假設。</p>
+              <ul>
+                <li><strong>技術情報追蹤</strong>：解析開源碼（如 X <span class="mono">param.rs</span>）、論文與專利，強化現有雙月監控。</li>
+                <li><strong>數據採集補齊</strong>：解決 X / 知乎 / Medium 單篇指標缺口，完善 <span class="mono">experiments.db</span>。</li>
+                <li><strong>實戰對照實驗</strong>：驗證發文時段、開頭 Hook 寫法、圖卡樣式對觸及的實際影響。</li>
+              </ul>
+            </div>
+            <div class="tag-row"><span class="chip">回饋寫作規則</span><span class="chip">KPI 驗證</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: P2 + MENU MATRIX -->
+    <section class="slide" data-title="P2 新技術應用 & 菜單式認領對照表" data-sub="6 個項目完整比較，方便兩位 RD 挑選 1–2 項">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">PART 02 · WORK ALLOCATION MENU</div>
+          <div class="slide-title">P2 新技術應用 &amp; 工作認領對照表</div>
+        </div>
+        <div class="slide-meta">自由認領 1–2 項｜建議兩位選互補方向避免撞車</div>
+      </div>
+      <div class="slide-body" style="gap: 14px;">
+        <div class="card card-sm" style="border-left: 4px solid var(--violet); flex-direction:row; align-items:center; justify-content:space-between; gap:20px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+              <span class="badge b-violet">P2 · 方向 #6</span>
+              <strong style="font-size:16px;">新技術應用（影音／語音／任何能放大社群的新工具）</strong>
+            </div>
+            <p style="font-size:13.5px;">嘗試自動解說影片、長片自動剪短片（字幕＋畫面分析挑精華）、自然口語化 TTS 語音等，探索圖文以外的新流量入口。</p>
+          </div>
+          <div class="chip" style="white-space:nowrap;">完全獨立 POC</div>
+        </div>
+
+        <div class="card card-sm" style="flex:1; padding:12px 16px;">
+          <table class="clean">
+            <thead>
+              <tr>
+                <th style="width:18%;">項目</th>
+                <th style="width:9%;">優先級</th>
+                <th style="width:27%;">主要技術棧</th>
+                <th style="width:24%;">對外部資料的依賴</th>
+                <th style="width:22%;">直接成效指標</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>#1 擬人化寫作</strong></td>
+                <td><span class="badge b-rose">P0</span></td>
+                <td>LoRA / DPO、LLM Eval、Prompt 系統</td>
+                <td>實習生／工讀生修稿 Diff</td>
+                <td>AI 味分數下降、改稿省時</td>
+              </tr>
+              <tr>
+                <td><strong>#4 海巡 Agent</strong></td>
+                <td><span class="badge b-rose">P0</span></td>
+                <td>Multi-Agent、排序演算法、HITL UI</td>
+                <td>工讀生海巡紀錄表</td>
+                <td>每日有效互動數、粉絲轉化</td>
+              </tr>
+              <tr>
+                <td><strong>#2 記憶機制</strong></td>
+                <td><span class="badge b-cyan">P1</span></td>
+                <td>Vector DB、RAG、記憶摘要與遺忘</td>
+                <td>低（直接吃現有文章與 DB）</td>
+                <td>文章連貫感、觀點一致度</td>
+              </tr>
+              <tr>
+                <td><strong>#3 在地用語和梗</strong></td>
+                <td><span class="badge b-cyan">P1</span></td>
+                <td>爬蟲排程、LLM 抽取、熱度衰減</td>
+                <td>無（完全獨立資料管線）</td>
+                <td>三地即時梗庫覆蓋率</td>
+              </tr>
+              <tr>
+                <td><strong>#5 平台演算法</strong></td>
+                <td><span class="badge b-cyan">P1</span></td>
+                <td>數據分析、爬蟲補數、A/B 實驗</td>
+                <td>現有 <span class="mono">experiments.db</span></td>
+                <td>規則準確率、單篇觸及提升</td>
+              </tr>
+              <tr>
+                <td><strong>#6 新技術應用</strong></td>
+                <td><span class="badge b-violet">P2</span></td>
+                <td>影片生成、TTS、多模態精華剪輯</td>
+                <td>無（自由選題做 POC）</td>
+                <td>影音觸及測試、完播率</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: ONBOARDING & CADENCE -->
+    <section class="slide" data-title="前兩週 Onboarding 與協作節奏" data-sub="先用過再寫 code，每週 30 分鐘遠端同步">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">PART 03 · HOW WE WORK</div>
+          <div class="slide-title">怎麼進行？前兩週體驗與遠端協作節奏</div>
+        </div>
+        <div class="slide-meta">遠端合作｜每週同步約 30 分鐘｜真實帳號驗證</div>
+      </div>
+      <div class="slide-body" style="gap: 18px;">
+        <div class="timeline" style="flex:1;">
+          <div class="tl-card" style="border-top: 3px solid var(--amber);">
+            <span class="tl-step b-amber">WEEK 1 · 使用者視角</span>
+            <h3 style="font-size:19px; margin-bottom:10px;">實際跑一遍日常流程</h3>
+            <ul>
+              <li>登入內網看板（<span class="mono">ops_web</span>），看每天選題 → 產稿 → 圖卡 → 發文怎麼跑。</li>
+              <li>親手修 3–5 篇 AI 產出的草稿，體會什麼是「AI 腔」與四平台規則。</li>
+              <li>在 Threads / X 實際試著找文海巡幾則，感受人工找文與起草的痛點。</li>
+            </ul>
+          </div>
+
+          <div class="tl-card" style="border-top: 3px solid var(--cyan);">
+            <span class="tl-step b-cyan">WEEK 2 · 工程視角</span>
+            <h3 style="font-size:19px; margin-bottom:10px;">讀核心程式＋拍板認領</h3>
+            <ul>
+              <li>閱讀核心模組：<span class="mono">autodraft.py</span>、<span class="mono">ops_web.py</span>、<span class="mono">experiments.db</span> schema。</li>
+              <li>用本機 DB 複本跑通測試，確認開發環境沒問題。</li>
+              <li><strong>Week 2 週會</strong>：各自選定 <strong>1–2 個項目</strong>，對齊最小可行版本（MVP）與驗收指標。</li>
+            </ul>
+          </div>
+
+          <div class="tl-card" style="border-top: 3px solid var(--emerald);">
+            <span class="tl-step b-emerald">WEEK 3+ · 敏捷迭代</span>
+            <h3 style="font-size:19px; margin-bottom:10px;">每週同步 30 分鐘＋直接上線</h3>
+            <ul>
+              <li><strong>每週 30 分鐘同步</strong>：展示進度（Demo）、討論卡點、看上線後的帳號數據變化。</li>
+              <li>成果直接部署到 <strong>AI Pruner 真實帳號</strong>，即時看到流量、留言與漲粉回饋。</li>
+              <li>非同步隨時用訊息溝通，保持輕量、低會議成本。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout callout-emerald" style="font-size:14px;">
+          <strong>為什麼強調「前兩週先用一遍」？</strong> 社群系統的坑大多不在模型本身，而在語感細節、平台限制與真實讀者反應——親手修過稿、海巡過一次，寫出來的系統會精準很多。
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: RED LINES & NEXT STEPS -->
+    <section class="slide" data-title="工程紅線與今日對齊事項" data-sub="安全底線＋今天會議結束前要拍板的 3 件事">
+      <div class="slide-header">
+        <div>
+          <div class="eyebrow">PART 03 · GUARDRAILS &amp; NEXT STEPS</div>
+          <div class="slide-title">三條紅線 &amp; 今天會議要對齊的事</div>
+        </div>
+        <div class="slide-meta">安全底線優先於一切開發速度</div>
+      </div>
+      <div class="slide-body" style="gap: 18px;">
+        <div class="grid-3">
+          <div class="card" style="border-top: 3px solid var(--rose);">
+            <span class="badge b-rose" style="width:fit-content; margin-bottom:10px;">紅線 01 · 帳號安全</span>
+            <h3>帳號間零互動</h3>
+            <p>自有帳號之間<strong>不互追、不互讚、不互回、不互轉</strong>。平台演算法會將協同互動判為 CIB（協同非真實行為）並直接降權或封鎖。</p>
+          </div>
+
+          <div class="card" style="border-top: 3px solid var(--rose);">
+            <span class="badge b-rose" style="width:fit-content; margin-bottom:10px;">紅線 02 · 資料完整</span>
+            <h3>測試不汙染正式 DB</h3>
+            <p>同一時間只有一台寫入端寫正式 <span class="mono">experiments.db</span>。所有開發、實驗與測試一律透過 <span class="mono">SOCIAL_EXP_DB</span> 指向複本執行，不改動歷史基線。</p>
+          </div>
+
+          <div class="card" style="border-top: 3px solid var(--rose);">
+            <span class="badge b-rose" style="width:fit-content; margin-bottom:10px;">紅線 03 · 誠實驗證</span>
+            <h3>不買量、數據不足不下結論</h3>
+            <p>不買假互動、不做未揭露的惡意刷量。任何實驗或模型改版，樣本未達門檻一律標「資料不足」，用真實讀者反應說話。</p>
+          </div>
+        </div>
+
+        <div class="card" style="flex:1; justify-content:center; border-color: rgba(56,189,248,0.35); background: linear-gradient(135deg, rgba(19,31,54,0.95), rgba(14,32,58,0.85));">
+          <div class="eyebrow" style="margin-bottom:8px;">ACTION ITEMS · TODAY</div>
+          <h3 style="font-size:21px; margin-bottom:14px;">今天討論與接下來馬上做的 3 件事</h3>
+          <div class="grid-3" style="gap:16px;">
+            <div style="background:rgba(7,13,25,0.5); padding:14px 16px; border-radius:10px; border:1px solid rgba(148,163,184,0.15);">
+              <div class="mono" style="color:var(--cyan); font-weight:700; font-size:13px; margin-bottom:4px;">STEP 01</div>
+              <div style="font-weight:700; margin-bottom:4px;">開通存取權限</div>
+              <div style="font-size:13px; color:#cbd5e1;">提供 repo 權限、內網看板帳號與 <span class="mono">experiments.db</span> 測試複本。</div>
+            </div>
+            <div style="background:rgba(7,13,25,0.5); padding:14px 16px; border-radius:10px; border:1px solid rgba(148,163,184,0.15);">
+              <div class="mono" style="color:var(--cyan); font-weight:700; font-size:13px; margin-bottom:4px;">STEP 02</div>
+              <div style="font-weight:700; margin-bottom:4px;">約定每週同步時段</div>
+              <div style="font-size:13px; color:#cbd5e1;">敲定每週固定 30 分鐘遠端會議時間（含兩週後的認領拍板會）。</div>
+            </div>
+            <div style="background:rgba(7,13,25,0.5); padding:14px 16px; border-radius:10px; border:1px solid rgba(148,163,184,0.15);">
+              <div class="mono" style="color:var(--cyan); font-weight:700; font-size:13px; margin-bottom:4px;">STEP 03</div>
+              <div style="font-weight:700; margin-bottom:4px;">聊聊初步感興趣的方向</div>
+              <div style="font-size:13px; color:#cbd5e1;">先聽聽兩位對 6 個方向的第一印象，Week 1 就能帶著問題體驗系統。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER BAR -->
+    <div class="deck-footer">
+      <div class="progress-line" id="progressLine" style="width:9%;"></div>
+      <div class="mono">AI Pruner · RD Onboarding &amp; Roadmap (2026-12)</div>
+      <div class="nav-controls">
+        <button class="nav-btn" onclick="prevSlide()" title="上一頁 (←)">← Prev</button>
+        <span class="mono" id="counter" style="min-width:54px; text-align:center;">1 / 11</span>
+        <button class="nav-btn" onclick="nextSlide()" title="下一頁 (→)">Next →</button>
+        <button class="nav-btn" onclick="toggleOverview()" title="總覽縮圖 (O)">Grid (O)</button>
+        <button class="nav-btn" onclick="toggleFullscreen()" title="全螢幕 (F)">Full (F)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- OVERVIEW OVERLAY -->
+<div class="overview-overlay" id="overview">
+  <div class="overview-header">
+    <div>
+      <div class="eyebrow">SLIDE OVERVIEW</div>
+      <h2 style="font-size:24px;">快速跳轉投影片（按 Esc 關閉）</h2>
+    </div>
+    <button class="nav-btn" onclick="toggleOverview()" style="padding:8px 14px;">關閉 ✕</button>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const deck = document.getElementById('deck');
+  const counter = document.getElementById('counter');
+  const progressLine = document.getElementById('progressLine');
+  const overview = document.getElementById('overview');
+  const overviewGrid = document.getElementById('overviewGrid');
+  let current = 0;
+
+  function scaleDeck() {
+    const pad = 20;
+    const scaleX = (window.innerWidth - pad) / 1280;
+    const scaleY = (window.innerHeight - pad) / 720;
+    const scale = Math.min(scaleX, scaleY, 1.35);
+    deck.style.transform = `scale(${scale})`;
+  }
+
+  function showSlide(idx) {
+    current = Math.max(0, Math.min(slides.length - 1, idx));
+    slides.forEach((s, i) => s.classList.toggle('active', i === current));
+    counter.textContent = `${current + 1} / ${slides.length}`;
+    progressLine.style.width = `${((current + 1) / slides.length) * 100}%`;
+    buildOverview();
+  }
+
+  function nextSlide() { showSlide(current + 1); }
+  function prevSlide() { showSlide(current - 1); }
+
+  function buildOverview() {
+    overviewGrid.innerHTML = '';
+    slides.forEach((s, i) => {
+      const card = document.createElement('div');
+      card.className = 'thumb' + (i === current ? ' current' : '');
+      card.innerHTML = `
+        <div>
+          <div class="thumb-num">SLIDE ${String(i + 1).padStart(2, '0')}</div>
+          <div class="thumb-title">${s.dataset.title || ''}</div>
+        </div>
+        <div class="thumb-sub">${s.dataset.sub || ''}</div>
+      `;
+      card.onclick = () => { showSlide(i); toggleOverview(false); };
+      overviewGrid.appendChild(card);
+    });
+  }
+
+  function toggleOverview(force) {
+    const next = typeof force === 'boolean' ? force : !overview.classList.contains('open');
+    overview.classList.toggle('open', next);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+  }
+
+  function filterFlow(cat, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('#flowSvg .flow-node').forEach(node => {
+      if (cat === 'all' || node.dataset.cat === cat) {
+        node.classList.remove('flow-dim');
+      } else {
+        node.classList.add('flow-dim');
+      }
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && overview.classList.contains('open')) {
+      toggleOverview(false);
+      return;
+    }
+    if (overview.classList.contains('open')) return;
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault();
+      nextSlide();
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      prevSlide();
+    } else if (e.key === 'Home') {
+      showSlide(0);
+    } else if (e.key === 'End') {
+      showSlide(slides.length - 1);
+    } else if (e.key.toLowerCase() === 'o') {
+      toggleOverview();
+    } else if (e.key.toLowerCase() === 'f') {
+      toggleFullscreen();
+    }
+  });
+
+  window.addEventListener('resize', scaleDeck);
+  scaleDeck();
+  showSlide(0);
+</script>
+</body>
+</html>
