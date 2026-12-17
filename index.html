@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trend-Writer · AI 貼文評分標準與中文成效報告 | Rubric &amp; Chinese Posts Metrics</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">TW</span>
+        <div>
+          <div class="brand-title" data-i18n="siteTitle">AI 貼文評分標準與中文數據</div>
+          <div class="brand-sub" id="generatedMeta"></div>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#criteria" data-i18n="navCriteria">過關標準</a>
+        <a href="#rubric" data-i18n="navRubric">評分準則</a>
+        <a href="#ai-scores" data-i18n="navAiScores">AI 評分</a>
+        <a href="#engagement" data-i18n="navEngagement">互動數據</a>
+        <a href="#explorer" data-i18n="navExplorer">逐篇明細</a>
+      </nav>
+
+      <div class="controls">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" id="btnZh" class="active">繁體中文</button>
+          <button type="button" id="btnEn">EN</button>
+        </div>
+        <button type="button" id="btnTheme" class="icon-btn" title="Toggle theme" aria-label="Toggle theme">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero & Overview KPIs -->
+    <section class="hero" id="overview">
+      <div class="hero-copy">
+        <span class="eyebrow" data-i18n="heroEyebrow">TREND-WRITER QUALITY &amp; ANALYTICS</span>
+        <h1 data-i18n="heroTitle">AI 貼文成功標準、評分準則與中文貼文數據總覽</h1>
+        <p class="lead" data-i18n="heroDesc"></p>
+      </div>
+      <div class="kpi-grid" id="kpiGrid"></div>
+    </section>
+
+    <!-- Section 1: Success Criteria -->
+    <section class="section" id="criteria">
+      <div class="section-head">
+        <div>
+          <h2 data-i18n="secCriteriaTitle">1. 成功／過關標準（Success Criteria）</h2>
+          <p class="section-sub" data-i18n="secCriteriaSub"></p>
+        </div>
+      </div>
+
+      <div class="rule-cards" id="ruleCards"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3 data-i18n="thresholdTableTitle">各平台 AI 評分過關門檻</h3>
+          <span class="badge badge-muted" data-i18n="thresholdNote">LLM 估計，非實際流量</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="thresholdTable"></table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3 data-i18n="hardChecksTitle">硬檢查規則摘要（Hard Checks）</h3>
+          <span class="badge badge-danger" data-i18n="hardChecksNote">error 等級會直接退回重寫</span>
+        </div>
+        <div class="checks-grid" id="hardChecksGrid"></div>
+      </div>
+    </section>
+
+    <!-- Section 2: Scoring Rubric -->
+    <section class="section" id="rubric">
+      <div class="section-head">
+        <div>
+          <h2 data-i18n="secRubricTitle">2. 評分標準準則（10 項，每項 1–5 分）</h2>
+          <p class="section-sub" data-i18n="secRubricSub"></p>
+        </div>
+        <button type="button" class="ghost-btn" id="btnToggleAllRubric" data-i18n="expandAll">展開全部細節</button>
+      </div>
+
+      <div class="rubric-grid" id="rubricGrid"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3 data-i18n="featuresTitle">讀者會想看的 9 個特徵（F1–F9）</h3>
+        </div>
+        <div class="features-grid" id="featuresGrid"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: AI Score Analytics -->
+    <section class="section" id="ai-scores">
+      <div class="section-head">
+        <div>
+          <h2 data-i18n="secAiTitle">3. 中文貼文 AI 評分表現</h2>
+          <p class="section-sub" data-i18n="secAiSub"></p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3 data-i18n="aiPlatformTableTitle">各中文平台過關率與分數分布</h3>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="aiSummaryTable"></table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3 data-i18n="dimChartTitle">10 項評分維度對照（各中文平台平均）</h3>
+          <div class="legend" id="dimLegend"></div>
+        </div>
+        <div class="dim-chart" id="dimChart"></div>
+      </div>
+    </section>
+
+    <!-- Section 4: Published Engagement Metrics -->
+    <section class="section" id="engagement">
+      <div class="section-head">
+        <div>
+          <h2 data-i18n="secEngTitle">4. 中文貼文實際發布互動數據</h2>
+          <p class="section-sub" data-i18n="secEngSub"></p>
+        </div>
+      </div>
+
+      <div class="eng-grid" id="engGrid"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3 data-i18n="twVsCrawledTitle">系統產稿 (TW) vs 舊爬文 (Crawled) 平均讚數對照</h3>
+        </div>
+        <div class="vs-chart" id="vsChart"></div>
+      </div>
+    </section>
+
+    <!-- Section 5: Interactive Posts Explorer -->
+    <section class="section" id="explorer">
+      <div class="section-head">
+        <div>
+          <h2 data-i18n="secExpTitle">5. 中文貼文逐篇明細（Interactive Explorer）</h2>
+          <p class="section-sub" data-i18n="secExpSub"></p>
+        </div>
+        <div class="mode-tabs" role="tablist">
+          <button type="button" id="tabPublished" class="active" data-i18n="tabPublished">已發布貼文</button>
+          <button type="button" id="tabDrafts" data-i18n="tabDrafts">已評分草稿</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="toolbar">
+          <div class="filter-pills" id="platformFilters"></div>
+          <div class="toolbar-right">
+            <select id="sourceFilter" aria-label="Source filter"></select>
+            <select id="sortSelect" aria-label="Sort by"></select>
+            <input type="search" id="searchInput" placeholder="Search..." />
+          </div>
+        </div>
+        <div class="table-meta" id="tableMeta"></div>
+        <div class="table-wrap">
+          <table class="data-table" id="explorerTable"></table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span data-i18n="footerSource">資料來源：trend-writer 資料庫、library/rubric.md、config/settings.toml、docs/stages/score.md</span>
+      <span id="footerTime"></span>
+    </div>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
